@@ -185,7 +185,7 @@ def test_nextjs_projects_get_the_devtools_mcp_server_pinned_and_quiet(render):
     assert ".mcp.json" in (project / ".github/template-owned/base.txt").read_text()
 
 
-@pytest.mark.parametrize("stacks", [["fastapi"], [], ["fastapi", "nextjs"]])
+@pytest.mark.parametrize("stacks", [["fastapi"], [], ["nextjs"], ["fastapi", "nextjs"]])
 def test_every_project_gets_the_context7_mcp_server(render, stacks):
     # Context7's remote server (https://github.com/upstash/context7): an API key is optional, so none is committed.
     project = render(stacks=stacks)

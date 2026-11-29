@@ -139,6 +139,57 @@ def test_update_from_a_version_with_the_agent_kit_removes_the_plugin(tmp_path):
     assert not [p for p in project.rglob("*.rej") if ".git" not in p.parts]
 
 
+OLD_MCP_NAME = "{% if 'nextjs' in stacks %}.mcp.json{% endif %}.jinja"
+OLD_MCP_JSON = """{
+  "mcpServers": {
+    "next-devtools": {
+      "command": "npx",
+      "args": ["-y", "next-devtools-mcp@0.4.0"],
+      "env": { "NEXT_TELEMETRY_DISABLED": "1" }
+    }
+  }
+}
+"""
+
+
+@pytest.mark.parametrize(("stacks", "servers"), [(["fastapi", "nextjs"], {"next-devtools", "context7"}),
+                                                 (["fastapi"], {"context7"})])
+def test_update_from_the_nextjs_only_mcp_config_adds_context7(tmp_path, stacks, servers):
+    # Before #55, .mcp.json was rendered only for nextjs (a conditional file name) with next-devtools alone.
+    template = template_at_v010(tmp_path)
+    new_mcp = template / "template" / ".mcp.json.jinja"
+    owned = template / "template" / ".github" / "template-owned" / "base.txt.jinja"
+    new_mcp_text, new_owned = new_mcp.read_text(), owned.read_text()
+    assert "\n.mcp.json\n" in new_owned
+    # Rebuild the old version: the conditional file name, next-devtools only, owned only for nextjs. Tag v0.0.9.
+    git(template, "mv", str(new_mcp.relative_to(template)), f"template/{OLD_MCP_NAME}")
+    (template / "template" / OLD_MCP_NAME).write_text(OLD_MCP_JSON)
+    owned.write_text(new_owned.replace("\n.mcp.json\n", "\n{%- if 'nextjs' in stacks %}\n.mcp.json\n{%- endif %}\n", 1))
+    git(template, "commit", "-q", "-am", "old: next-devtools only")
+    git(template, "tag", "v0.0.9")
+    project = tmp_path / "project"
+    copier.run_copy(str(template), project, data={**DEFAULTS, "stacks": stacks}, defaults=True, unsafe=True,
+                    quiet=True, vcs_ref="v0.0.9")
+    assert (project / ".mcp.json").exists() == ("nextjs" in stacks)
+    git(project, "init", "-q", "-b", "main")
+    git(project, "add", "-A")
+    git(project, "commit", "-q", "-m", "start")
+
+    git(template, "mv", f"template/{OLD_MCP_NAME}", str(new_mcp.relative_to(template)))
+    new_mcp.write_text(new_mcp_text)
+    owned.write_text(new_owned)
+    git(template, "commit", "-q", "-am", "feat: context7 for every project")
+    git(template, "tag", "v0.1.1")
+    copier.run_update(project, answers_file=".copier-answers.base.yml", defaults=True, unsafe=True, quiet=True,
+                      overwrite=True, skip_answered=True)
+
+    text = (project / ".mcp.json").read_text()
+    assert "<<<<<<<" not in text
+    assert set(json.loads(text)["mcpServers"]) == servers
+    assert ".mcp.json" in (project / ".github" / "template-owned" / "base.txt").read_text().split()
+    assert not [p for p in project.rglob("*.rej") if ".git" not in p.parts]
+
+
 OLD_DOTNET_CHOICE = "    .NET backend (C#): dotnet\n"
 
 
