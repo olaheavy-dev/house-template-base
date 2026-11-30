@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/olaheavy-dev/house-template-base/compare/v0.7.0...v0.8.0) (2026-11-30)
+
+
+### Features
+
+* every project gets the Context7 MCP server in .mcp.json ([#56](https://github.com/olaheavy-dev/house-template-base/issues/56)) ([dd76599](https://github.com/olaheavy-dev/house-template-base/commit/dd765997ff91a0908517157c6383d83492a2ecf4))
+
 ## [0.7.0](https://github.com/olaheavy-dev/house-template-base/compare/v0.6.1...v0.7.0) (2026-11-12)
 
 
