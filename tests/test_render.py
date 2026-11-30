@@ -176,7 +176,7 @@ def mcp_servers(project):
 
 def test_nextjs_projects_get_the_devtools_mcp_server_pinned_and_quiet(render):
     project = render(stacks=["fastapi", "nextjs"])
-    assert set(mcp_servers(project)) == {"next-devtools"}
+    assert set(mcp_servers(project)) == {"next-devtools", "context7"}
     devtools = mcp_servers(project)["next-devtools"]
     assert devtools["command"] == "npx"
     package = devtools["args"][-1]
@@ -185,11 +185,14 @@ def test_nextjs_projects_get_the_devtools_mcp_server_pinned_and_quiet(render):
     assert ".mcp.json" in (project / ".github/template-owned/base.txt").read_text()
 
 
-@pytest.mark.parametrize("stacks", [["fastapi"], []])
-def test_no_mcp_config_without_nextjs(render, stacks):
+@pytest.mark.parametrize("stacks", [["fastapi"], [], ["nextjs"], ["fastapi", "nextjs"]])
+def test_every_project_gets_the_context7_mcp_server(render, stacks):
+    # Context7's remote server (https://github.com/upstash/context7): an API key is optional, so none is committed.
     project = render(stacks=stacks)
-    assert not (project / ".mcp.json").exists()
-    assert ".mcp.json" not in (project / ".github/template-owned/base.txt").read_text()
+    assert mcp_servers(project)["context7"] == {"type": "http", "url": "https://mcp.context7.com/mcp"}
+    if "nextjs" not in stacks:
+        assert set(mcp_servers(project)) == {"context7"}
+    assert ".mcp.json" in (project / ".github/template-owned/base.txt").read_text().split()
 
 
 
