@@ -216,3 +216,17 @@ def test_status_file_is_rendered_and_left_to_the_project_on_update(render):
 
 def test_gitignore_keeps_superpowers_ledgers_out(render):
     assert ".superpowers/" in (render() / ".gitignore").read_text().splitlines()
+
+
+def uv_groups(project: Path) -> dict:
+    updates = yaml.safe_load((project / ".github" / "dependabot.yml").read_text())["updates"]
+    [uv] = [entry for entry in updates if entry["package-ecosystem"] == "uv"]
+    return uv["groups"]
+
+
+def test_agent_framework_updates_get_their_own_dependabot_group(render):
+    # Dependabot puts a dependency in the first group it matches, so this group must come first
+    # (olaheavy-dev/layover#76).
+    groups = uv_groups(render(stacks=["fastapi"]))
+    assert list(groups)[0] == "maf-packages"
+    assert groups["maf-packages"] == {"patterns": ["agent-framework*", "msgspec"]}
