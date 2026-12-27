@@ -305,3 +305,8 @@ def test_pr_title_check_is_never_cancelled_by_a_second_event(render):
     # runs start on one commit, and a cancelled one leaves the required check "Expected".
     concurrency = workflows(render())["pr-title.yml"]["concurrency"]
     assert concurrency["cancel-in-progress"] is False
+
+
+def test_the_ci_check_has_45_minutes(render):
+    # With both stacks and many browser tests, a passing run was stopped at 30 (olaheavy-dev/house-template-base#63).
+    assert workflows(render())["ci.yml"]["jobs"]["check"]["timeout-minutes"] == 45
