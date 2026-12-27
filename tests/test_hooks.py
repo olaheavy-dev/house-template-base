@@ -260,6 +260,20 @@ def test_stop_hook_runs_make_from_the_repository_root(git_repo):
     assert "`make check-quick` failed" in out["reason"]
 
 
+def test_stop_hook_in_a_nested_worktree_uses_that_worktrees_root(git_repo, monkeypatch):
+    # CLAUDE_PROJECT_DIR can still name the main checkout while the shell is in a worktree inside it.
+    repo = git_repo("main")
+    _project_with_check(repo, "@echo 'ran in the main checkout' && exit 1")
+    worktree = repo / ".worktrees" / "feat-x"
+    subprocess.run(["git", "worktree", "add", "-q", "-b", "feat/x", str(worktree)], cwd=repo, check=True)
+    (worktree / "Makefile").write_text("check-quick:\n\t@echo 'ran in the worktree' && exit 1\n")
+    (worktree / "backend").mkdir()
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(repo))
+    out = run_hook("stop-checks.py", {"hook_event_name": "Stop", "stop_hook_active": False}, worktree / "backend")
+    assert "ran in the worktree" in out["reason"]
+    assert "ran in the main checkout" not in out["reason"]
+
+
 def _with_remote(repo: Path, tmp_path: Path) -> None:
     remote = tmp_path / f"{repo.name}-remote.git"
     subprocess.run(["git", "init", "-q", "--bare", str(remote)], check=True)
