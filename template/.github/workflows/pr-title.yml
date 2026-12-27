@@ -11,8 +11,8 @@ permissions: {}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  # Never cancel a run. A push and a rename can arrive together (Dependabot rebasing), and a cancelled
-  # run leaves the required check waiting. The job takes seconds, so cancelling saves nothing.
+  # Never cancel a running check. A push and a rename can arrive together (Dependabot rebasing), and a
+  # cancelled run leaves the required check waiting. The job takes seconds, so cancelling saves nothing.
   cancel-in-progress: false
 
 jobs:

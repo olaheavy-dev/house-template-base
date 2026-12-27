@@ -318,3 +318,11 @@ def test_the_ci_check_has_45_minutes(render):
 def test_the_workflow_rules_name_the_pr_title_exception(render):
     rules = (render() / ".claude" / "rules" / "github-workflows.md").read_text()
     assert "Exception: `pr-title.yml` never cancels a running check" in rules
+
+
+@pytest.mark.parametrize("path", ["template/.github/workflows/pr-title.yml", ".github/workflows/pr-title.yml"])
+def test_the_pr_title_comment_claims_only_what_github_does(path):
+    # A newer run can still replace a pending one; only a running check is never cancelled.
+    text = (ROOT / path).read_text()
+    assert "Never cancel a running check." in text
+    assert "Never cancel a run." not in text
