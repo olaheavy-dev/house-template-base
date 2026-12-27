@@ -298,3 +298,10 @@ def test_update_script_continues_to_a_later_layer_after_the_first_fails(render, 
                                capture_output=True, text=True).stdout.split()
     assert committed == ["changed-by-fastapi.txt"]  # nothing from the failed base layer
     assert not (repo / "partial-untracked.txt").exists()
+
+
+def test_pr_title_check_is_never_cancelled_by_a_second_event(render):
+    # Dependabot can rebase and rename a pull request in the same second (olaheavy-dev/layover#73): two
+    # runs start on one commit, and a cancelled one leaves the required check "Expected".
+    concurrency = workflows(render())["pr-title.yml"]["concurrency"]
+    assert concurrency["cancel-in-progress"] is False

@@ -11,7 +11,9 @@ permissions: {}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # Never cancel a run. A push and a rename can arrive together (Dependabot rebasing), and a cancelled
+  # run leaves the required check waiting. The job takes seconds, so cancelling saves nothing.
+  cancel-in-progress: false
 
 jobs:
   conventional-title:
