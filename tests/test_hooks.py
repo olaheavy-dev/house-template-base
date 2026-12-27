@@ -227,13 +227,13 @@ def test_grep_glob_into_an_unignored_secrets_folder_is_refused(tmp_path, glob, w
 
 
 def _project_with_check(repo: Path, recipe: str) -> None:
-    (repo / "Makefile").write_text(f"check-fast:\n\t{recipe}\n")
+    (repo / "Makefile").write_text(f"check-quick:\n\t{recipe}\n")
     subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
     subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "init"],
                    cwd=repo, check=True)
 
 
-def test_stop_hook_blocks_when_check_fast_fails_on_changes(git_repo):
+def test_stop_hook_blocks_when_check_quick_fails_on_changes(git_repo):
     repo = git_repo("feat/x")
     _project_with_check(repo, "@echo 'lint: 2 errors' && exit 1")
     (repo / "new.py").write_text("x = 1\n")
@@ -242,11 +242,22 @@ def test_stop_hook_blocks_when_check_fast_fails_on_changes(git_repo):
     assert "lint: 2 errors" in out["reason"]
 
 
-def test_stop_hook_passes_when_check_fast_passes(git_repo):
+def test_stop_hook_passes_when_check_quick_passes(git_repo):
     repo = git_repo("feat/x")
     _project_with_check(repo, "@true")
     (repo / "new.py").write_text("x = 1\n")
     assert run_hook("stop-checks.py", {"hook_event_name": "Stop", "stop_hook_active": False}, repo) is None
+
+
+def test_stop_hook_runs_make_from_the_repository_root(git_repo):
+    # olaheavy-dev/house-template-base#58: with the shell left in a subfolder, make found no Makefile.
+    repo = git_repo("feat/x")
+    _project_with_check(repo, "@echo 'ran at the root' && exit 1")
+    (repo / "backend").mkdir()
+    (repo / "backend" / "new.py").write_text("x = 1\n")
+    out = run_hook("stop-checks.py", {"hook_event_name": "Stop", "stop_hook_active": False}, repo / "backend")
+    assert "ran at the root" in out["reason"]
+    assert "`make check-quick` failed" in out["reason"]
 
 
 def _with_remote(repo: Path, tmp_path: Path) -> None:

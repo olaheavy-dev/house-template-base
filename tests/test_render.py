@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -105,7 +106,7 @@ def test_answers_file_records_the_template_version_for_updates(render):
 
 def test_makefile_exposes_the_documented_targets(render):
     makefile = (render() / "Makefile").read_text()
-    for target in ("help", "install", "check", "check-fast", "template-status"):
+    for target in ("help", "install", "check", "check-quick", "check-fast", "template-status"):
         assert f"\n{target}:" in makefile, target
     assert "-include mk/*.mk" in makefile
 
@@ -235,3 +236,43 @@ def test_agent_framework_updates_get_their_own_dependabot_group(render):
 def test_gitignore_keeps_a_pnpm_store_in_the_repository_out(render):
     # In a sandbox pnpm can put its package store in the repository root (olaheavy-dev/layover#143).
     assert ".pnpm-store/" in (render() / ".gitignore").read_text().splitlines()
+
+
+# A stand-in for a stack layer: one quick check and one test, each printing its name.
+FAKE_LAYER = """
+FAST_CHECKS += fake-lint
+FAST_TESTS += fake-test
+fake-lint:
+\t@echo ran-lint
+fake-test:
+\t@echo ran-test
+"""
+
+
+def make_with_layer(project: Path, target: str, *flags: str) -> list[str]:
+    (project / "mk").mkdir(exist_ok=True)
+    (project / "mk" / "fake.mk").write_text(FAKE_LAYER)
+    result = subprocess.run(["make", "--no-print-directory", *flags, target], cwd=project,
+                            capture_output=True, text=True, check=True)
+    return result.stdout.split("\n")[:-1]
+
+
+def test_check_quick_runs_the_quick_checks_and_no_tests(render):
+    assert make_with_layer(render(), "check-quick") == ["ran-lint", "check-quick: ok"]
+
+
+@pytest.mark.parametrize("flags", [(), ("-j4",)], ids=["serial", "parallel"])
+def test_check_fast_runs_the_quick_checks_and_then_the_tests(render, flags):
+    assert make_with_layer(render(), "check-fast", *flags) == [
+        "ran-lint", "check-quick: ok", "ran-test", "check-fast: ok"]
+
+
+def test_a_base_only_project_still_passes_check_fast(render):
+    result = subprocess.run(["make", "--no-print-directory", "check-fast"], cwd=render(stacks=[]),
+                            capture_output=True, text=True, check=True)
+    assert result.stdout.split("\n")[:-1] == ["check-quick: ok", "check-fast: ok"]
+
+
+def test_the_stop_hook_message_names_the_target_it_runs(render):
+    [group] = settings(render())["hooks"]["Stop"]
+    assert group["hooks"][0]["statusMessage"] == "Running make check-quick on the changes"

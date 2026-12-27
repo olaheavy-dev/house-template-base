@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Stop hook: before the agent finishes a turn that changed files, run `make check-fast`.
+"""Stop hook: before the agent finishes a turn that changed files, run `make check-quick` (lint,
+format and types; the tests run in `make check-fast`, before a push) from the repository root.
 
 If the checks fail, the hook blocks the stop and hands the failure back, so the agent fixes it
 instead of reporting success. It does nothing when nothing changed (no uncommitted files and no
@@ -34,8 +35,14 @@ def unpushed_commits() -> bool:
 
 def has_changes() -> bool:
     """Uncommitted changes, or commits an agent may have made during the turn. Pushed commits
-    already passed `make check-fast` in the pre-push hook."""
+    already passed `make check-fast` in the pre-push hook, which includes `check-quick`."""
     return bool(git("status", "--porcelain")) or unpushed_commits()
+
+
+def repo_root() -> str | None:
+    """The repository's top folder, where the Makefile is. The agent's shell may be in a subfolder
+    (olaheavy-dev/house-template-base#58). In a worktree this is the worktree's own root."""
+    return git("rev-parse", "--show-toplevel") or None
 
 
 def main() -> int:
@@ -45,13 +52,13 @@ def main() -> int:
         return 0
     if event.get("stop_hook_active") or not has_changes():
         return 0
-    run = subprocess.run(["make", "check-fast"], capture_output=True, text=True, timeout=570,
-                         check=False)
+    run = subprocess.run(["make", "check-quick"], capture_output=True, text=True, timeout=570,
+                         check=False, cwd=repo_root())
     if run.returncode == 0:
         return 0
     tail = "\n".join((run.stdout + run.stderr).strip().splitlines()[-TAIL_LINES:])
     json.dump({"decision": "block",
-               "reason": f"`make check-fast` failed on the current changes. Fix it before finishing:\n{tail}"},
+               "reason": f"`make check-quick` failed on the current changes. Fix it before finishing:\n{tail}"},
               sys.stdout)
     return 0
 

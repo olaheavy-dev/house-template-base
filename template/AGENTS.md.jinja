@@ -31,7 +31,7 @@ The process is the owner's shared agent workflow, [agent-workflows](https://gith
 - **Models:** Opus plans and reviews; Sonnet builds and checks. A cheaper model only for clearly mechanical subtasks.
 - **Issues and plans:** every change starts from a GitHub issue with its goal and acceptance criteria (the "Task" issue form), each criterion with the test that proves it, including edge, error and empty states; a small change gets a short plan. Specs and plans go in `docs/superpowers/specs/` and `docs/superpowers/plans/` (committed), per-plan ledgers in `.superpowers/` (git-ignored). Post a plain-language summary of each plan in the chat.
 - **Decisions:** a hard-to-reverse choice gets a record in `docs/decisions/`; an easily reversible one gets a line in the register.
-- **Checks:** `make check` before pushing is the verification step; `make check-fast` runs in the pre-push and stop hooks. A UI change also gets before-and-after screenshots.
+- **Checks:** `make check` before pushing is the verification step. `make check-fast` (lint, format, types and tests) runs in the pre-push hook; the stop hook runs the lighter `make check-quick` (lint, format and types). A UI change also gets before-and-after screenshots.
 - **Handover:** at the end of every session, overwrite `docs/planning/status.md` (open PRs, next steps, blockers, owner to-dos).
 
 **Project rules while building:**
@@ -93,6 +93,7 @@ After merging, post a one-line summary: what merged, and any follow-up issues.
 | `make help` | Every target, including those the stack layers add |
 | `make install` | Install toolchains, dependencies and the git hooks |
 | `make check` | Everything CI runs: the base checks plus each layer's checks |
-| `make check-fast` | The quick subset the pre-push hook and the agent stop hook run |
+| `make check-quick` | Lint, format and type checks only: the agent stop hook runs it |
+| `make check-fast` | `check-quick`, then the tests: the pre-push hook runs it |
 | `make repo-settings` | Apply the rulesets in `.github/rulesets/` and the security settings to the GitHub repository (owner only) |
 | `make template-status` | Show whether each template layer has a newer version |
