@@ -10,6 +10,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from conftest import ROOT
+
 SHA_PIN = re.compile(r"^[\w.-]+/[\w./-]+@[0-9a-f]{40} # v\d")
 
 
@@ -300,11 +302,12 @@ def test_update_script_continues_to_a_later_layer_after_the_first_fails(render, 
     assert not (repo / "partial-untracked.txt").exists()
 
 
-def test_pr_title_check_is_never_cancelled_by_a_second_event(render):
+@pytest.mark.parametrize("where", ["rendered project", "this repository"])
+def test_pr_title_check_is_never_cancelled_by_a_second_event(render, where):
     # Dependabot can rebase and rename a pull request in the same second (olaheavy-dev/layover#73): two
     # runs start on one commit, and a cancelled one leaves the required check "Expected".
-    concurrency = workflows(render())["pr-title.yml"]["concurrency"]
-    assert concurrency["cancel-in-progress"] is False
+    project = render() if where == "rendered project" else ROOT
+    assert workflows(project)["pr-title.yml"]["concurrency"]["cancel-in-progress"] is False
 
 
 def test_the_ci_check_has_45_minutes(render):
