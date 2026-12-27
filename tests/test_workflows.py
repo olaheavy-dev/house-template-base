@@ -310,3 +310,8 @@ def test_pr_title_check_is_never_cancelled_by_a_second_event(render):
 def test_the_ci_check_has_45_minutes(render):
     # With both stacks and many browser tests, a passing run was stopped at 30 (olaheavy-dev/house-template-base#63).
     assert workflows(render())["ci.yml"]["jobs"]["check"]["timeout-minutes"] == 45
+
+
+def test_the_workflow_rules_name_the_pr_title_exception(render):
+    rules = (render() / ".claude" / "rules" / "github-workflows.md").read_text()
+    assert "Exception: `pr-title.yml` never cancels a running check" in rules
