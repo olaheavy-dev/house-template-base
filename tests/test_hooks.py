@@ -376,3 +376,8 @@ def test_guard_bash_requires_a_destination_when_push_default_follows_the_upstrea
 ])
 def test_eval_hands_its_context_back_but_child_shells_do_not(git_repo, command, expected):
     assert bash_decision(command, git_repo("feat/x")) == expected
+
+
+def test_guard_bash_docstring_names_the_tags_only_push(git_repo):
+    assert "`git push [<remote>] --tags` (tags only, no branch)" in (HOOKS / "guard-bash.py").read_text()
+    assert bash_decision("git push --tags", git_repo("feat/x")) == "allow"

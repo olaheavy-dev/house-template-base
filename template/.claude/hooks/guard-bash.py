@@ -7,9 +7,10 @@ command instead: it splits it at shell operators, tokenises each part with shell
 follows `sh -c` / `bash -c` into their scripts, and reads git's global options (`-C`,
 `--git-dir`, `--work-tree`) before judging a `git push`. What it can't parse, it fails closed on.
 
-- pushes: an allow-list. Agents push only as `git push [-u] <remote> <branch>`; anything else is
-  refused: a bare push (from any branch), main, force, --all, --mirror, matching or wildcard
-  refspecs, tags as destinations, unknown flags
+- pushes: an allow-list. Agents push only as `git push [-u] <remote> <branch>` or
+  `git push [<remote>] --tags` (tags only, no branch); anything else is refused: a bare push (from
+  any branch), main, force, --all, --mirror, matching or wildcard refspecs, a tag named as a
+  destination, unknown flags
 - deny: skipping git hooks, reading .env files from the shell, and commit
   messages or PR text that credit a coding agent (AGENTS.md rule 5)
 - ask: commands that discard local work (git reset --hard, git clean, git checkout -- .)
