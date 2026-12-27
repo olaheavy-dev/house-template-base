@@ -23,6 +23,8 @@ CLAUDE.local.md
 .cache/
 coverage/
 *.log
+# pnpm puts its package store here when it can't use the one in the home folder (some sandboxes)
+.pnpm-store/
 
 # Editors and OS
 .DS_Store

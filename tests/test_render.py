@@ -230,3 +230,8 @@ def test_agent_framework_updates_get_their_own_dependabot_group(render):
     groups = uv_groups(render(stacks=["fastapi"]))
     assert list(groups)[0] == "maf-packages"
     assert groups["maf-packages"] == {"patterns": ["agent-framework*", "msgspec"]}
+
+
+def test_gitignore_keeps_a_pnpm_store_in_the_repository_out(render):
+    # In a sandbox pnpm can put its package store in the repository root (olaheavy-dev/layover#143).
+    assert ".pnpm-store/" in (render() / ".gitignore").read_text().splitlines()
