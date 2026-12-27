@@ -7,9 +7,9 @@ command instead: it splits it at shell operators, tokenises each part with shell
 follows `sh -c` / `bash -c` into their scripts, and reads git's global options (`-C`,
 `--git-dir`, `--work-tree`) before judging a `git push`. What it can't parse, it fails closed on.
 
-- pushes: an allow-list. Agents push only as `git push [-u] <remote> <branch>` (or a bare push
-  from a known feature branch); anything else is refused: main, force, --all, --mirror,
-  matching or wildcard refspecs, tags as destinations, unknown flags
+- pushes: an allow-list. Agents push only as `git push [-u] <remote> <branch>`; anything else is
+  refused: a bare push (from any branch), main, force, --all, --mirror, matching or wildcard
+  refspecs, tags as destinations, unknown flags
 - deny: skipping git hooks, reading .env files from the shell, and commit
   messages or PR text that credit a coding agent (AGENTS.md rule 5)
 - ask: commands that discard local work (git reset --hard, git clean, git checkout -- .)
@@ -139,11 +139,11 @@ def parse_git(tokens: list[str]) -> Git | None:
 def judge_push(git: Git, ctx: Context) -> str | None:
     """Allow-list: agents push only in the plain forms they need, everything else is refused.
 
-    Allowed: optional flags from SAFE_PUSH_FLAGS, then an optional remote, then branch names or
-    `branch:branch` pairs, none of them protected; or a bare push from a known, unprotected branch.
+    Allowed: optional flags from SAFE_PUSH_FLAGS, then a remote, then branch names or
+    `branch:branch` pairs, none of them protected; or `--tags` with no branch (no remote needed then).
     Refused: any other flag (force, --all, --mirror, --delete, -o, ...), "+" refspecs, ":" and
-    wildcards, tags or other refs as destinations, and a push of HEAD or a bare push whose
-    current branch is unknown or protected.
+    wildcards, tags or other refs as destinations, every bare push (no branch named), and a push
+    of HEAD when the current branch is unknown or protected.
     """
     positional = []
     for arg in git.args:
