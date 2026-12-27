@@ -249,9 +249,12 @@ fake-test:
 """
 
 
-def make_with_layer(project: Path, target: str, *flags: str) -> list[str]:
+NO_TESTS = "check-fast: no tests ran (no layer lists any in FAST_TESTS)"
+
+
+def make_with_layer(project: Path, target: str, *flags: str, layer: str = FAKE_LAYER) -> list[str]:
     (project / "mk").mkdir(exist_ok=True)
-    (project / "mk" / "fake.mk").write_text(FAKE_LAYER)
+    (project / "mk" / "fake.mk").write_text(layer)
     result = subprocess.run(["make", "--no-print-directory", *flags, target], cwd=project,
                             capture_output=True, text=True, check=True)
     return result.stdout.split("\n")[:-1]
@@ -270,7 +273,7 @@ def test_check_fast_runs_the_quick_checks_and_then_the_tests(render, flags):
 def test_a_base_only_project_still_passes_check_fast(render):
     result = subprocess.run(["make", "--no-print-directory", "check-fast"], cwd=render(stacks=[]),
                             capture_output=True, text=True, check=True)
-    assert result.stdout.split("\n")[:-1] == ["check-quick: ok", "check-fast: ok"]
+    assert result.stdout.split("\n")[:-1] == ["check-quick: ok", NO_TESTS, "check-fast: ok"]
 
 
 def test_the_stop_hook_message_names_the_target_it_runs(render):
@@ -284,3 +287,20 @@ def test_the_documented_commands_say_a_fresh_worktree_needs_make_install(render)
     commands = (project / "AGENTS.md").read_text().split("## Commands", 1)[1]
     assert "A fresh clone or git worktree needs `make install` first" in commands
     assert "new clone or git worktree needs `make install` first" in (project / "README.md").read_text()
+
+
+def test_check_fast_says_when_a_layer_lists_no_tests(render):
+    # A layer published before FAST_TESTS existed: a pass must not read as "the tests passed".
+    lint_only = FAKE_LAYER.replace("FAST_TESTS += fake-test\n", "")
+    assert make_with_layer(render(), "check-fast", layer=lint_only) == [
+        "ran-lint", "check-quick: ok", NO_TESTS, "check-fast: ok"]
+
+
+def test_the_docs_say_check_fast_runs_the_tests_layers_list(render):
+    project = render()
+    agents = (project / "AGENTS.md").read_text()
+    assert agents.count("the tests each stack layer lists in `FAST_TESTS`") == 2
+    hooks = (project / ".pre-commit-config.yaml").read_text()
+    assert hooks.count("the tests each stack layer lists in FAST_TESTS") == 2
+    help_text = subprocess.run(["make", "help"], cwd=project, capture_output=True, text=True, check=True).stdout
+    assert "the tests each stack layer lists in FAST_TESTS" in help_text
