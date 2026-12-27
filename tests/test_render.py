@@ -276,3 +276,11 @@ def test_a_base_only_project_still_passes_check_fast(render):
 def test_the_stop_hook_message_names_the_target_it_runs(render):
     [group] = settings(render())["hooks"]["Stop"]
     assert group["hooks"][0]["statusMessage"] == "Running make check-quick on the changes"
+
+
+def test_the_documented_commands_say_a_fresh_worktree_needs_make_install(render):
+    # A new clone or git worktree has none of the dependencies (olaheavy-dev/layover#345).
+    project = render()
+    commands = (project / "AGENTS.md").read_text().split("## Commands", 1)[1]
+    assert "A fresh clone or git worktree needs `make install` first" in commands
+    assert "new clone or git worktree needs `make install` first" in (project / "README.md").read_text()
