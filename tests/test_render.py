@@ -304,3 +304,8 @@ def test_the_docs_say_check_fast_runs_the_tests_layers_list(render):
     assert hooks.count("the tests each stack layer lists in FAST_TESTS") == 2
     help_text = subprocess.run(["make", "help"], cwd=project, capture_output=True, text=True, check=True).stdout
     assert "the tests each stack layer lists in FAST_TESTS" in help_text
+
+
+def test_the_makefile_says_what_notparallel_does_on_older_make(render):
+    assert "Before GNU Make 4.4, .NOTPARALLEL with a target turns -j off for every target." in (
+        render() / "Makefile").read_text()

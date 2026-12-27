@@ -33,6 +33,7 @@ check-quick: $(FAST_CHECKS) ## Lint, format and type checks only: run by the age
 	@echo "check-quick: ok"
 
 # The quick checks finish before the tests start, and the tests run one at a time, even under make -j.
+# Before GNU Make 4.4, .NOTPARALLEL with a target turns -j off for every target.
 .NOTPARALLEL: check-fast
 check-fast: check-quick $(FAST_TESTS) ## check-quick, then the tests each stack layer lists in FAST_TESTS: run by the pre-push hook and agents before a push
 	@$(if $(strip $(FAST_TESTS)),:,echo "check-fast: no tests ran (no layer lists any in FAST_TESTS)")
