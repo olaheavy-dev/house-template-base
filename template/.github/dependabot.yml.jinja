@@ -1,7 +1,7 @@
 # Owned by house-template-base. Weekly updates with a 7-day cooldown (new releases wait a week, so
 # a compromised release is usually caught before it lands), minor and patch updates grouped, majors
 # separate. Security updates skip the cooldown. Stack directories follow the layer conventions:
-# backend/ (fastapi), frontend/ (nextjs).
+# {{ backend_dir }}/ (fastapi), {{ frontend_dir }}/ (nextjs).
 # https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
 version: 2
 
@@ -36,7 +36,7 @@ updates:
 {%- if 'fastapi' in stacks %}
 
   - package-ecosystem: uv
-    directory: /backend
+    directory: /{{ backend_dir }}
     schedule:
       interval: weekly
     cooldown:
@@ -59,7 +59,7 @@ updates:
 {%- if 'nextjs' in stacks %}
 
   - package-ecosystem: npm
-    directory: /frontend
+    directory: /{{ frontend_dir }}
     schedule:
       interval: weekly
     cooldown:

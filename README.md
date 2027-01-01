@@ -28,6 +28,8 @@ make install && make check
 make repo-settings   # once the GitHub repository exists: rulesets, security and Actions settings
 ```
 
+The stack layers go in `backend/` and `frontend/`. A project with several apps can choose other folders with `-d backend_dir=apps/orders -d frontend_dir=apps/web`; the layers read them from the base answers (it needs a layer version that supports it). Choose them at the start: moving a folder later is a `git mv` by hand before the update.
+
 `--trust` is needed because the template runs a post-copy message and, on update, migrations (one takes the removed `dotnet` stack out of old answers files). Apply only templates from this organisation.
 
 ## What a generated project gets

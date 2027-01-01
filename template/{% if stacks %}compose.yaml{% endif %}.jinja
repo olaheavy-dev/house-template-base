@@ -1,5 +1,5 @@
 # Owned by house-template-base. Each stack layer owns its own compose file next to its code
-# (backend/compose.yaml from house-template-fastapi, frontend/compose.yaml from house-template-nextjs);
+# ({{ backend_dir }}/compose.yaml from house-template-fastapi, {{ frontend_dir }}/compose.yaml from house-template-nextjs);
 # this file only includes them, so `docker compose up` runs the whole project from the root.
 # Included files keep their own project directory, and a service in one can depend on a service in
 # another (the frontend's web on the backend's api).
@@ -11,8 +11,8 @@ name: {{ project_slug }}
 
 include:
 {%- if 'fastapi' in stacks %}
-  - backend/compose.yaml
+  - {{ backend_dir }}/compose.yaml
 {%- endif %}
 {%- if 'nextjs' in stacks %}
-  - frontend/compose.yaml
+  - {{ frontend_dir }}/compose.yaml
 {%- endif %}
