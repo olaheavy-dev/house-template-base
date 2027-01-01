@@ -10,6 +10,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from conftest import ROOT
+
 SHA_PIN = re.compile(r"^[\w.-]+/[\w./-]+@[0-9a-f]{40} # v\d")
 
 
@@ -298,3 +300,29 @@ def test_update_script_continues_to_a_later_layer_after_the_first_fails(render, 
                                capture_output=True, text=True).stdout.split()
     assert committed == ["changed-by-fastapi.txt"]  # nothing from the failed base layer
     assert not (repo / "partial-untracked.txt").exists()
+
+
+@pytest.mark.parametrize("where", ["rendered project", "this repository"])
+def test_pr_title_check_is_never_cancelled_by_a_second_event(render, where):
+    # Dependabot can rebase and rename a pull request in the same second (olaheavy-dev/layover#73): two
+    # runs start on one commit, and a cancelled one leaves the required check "Expected".
+    project = render() if where == "rendered project" else ROOT
+    assert workflows(project)["pr-title.yml"]["concurrency"]["cancel-in-progress"] is False
+
+
+def test_the_ci_check_has_45_minutes(render):
+    # With both stacks and many browser tests, a passing run was stopped at 30 (olaheavy-dev/house-template-base#63).
+    assert workflows(render())["ci.yml"]["jobs"]["check"]["timeout-minutes"] == 45
+
+
+def test_the_workflow_rules_name_the_pr_title_exception(render):
+    rules = (render() / ".claude" / "rules" / "github-workflows.md").read_text()
+    assert "Exception: `pr-title.yml` never cancels a running check" in rules
+
+
+@pytest.mark.parametrize("path", ["template/.github/workflows/pr-title.yml", ".github/workflows/pr-title.yml"])
+def test_the_pr_title_comment_claims_only_what_github_does(path):
+    # A newer run can still replace a pending one; only a running check is never cancelled.
+    text = (ROOT / path).read_text()
+    assert "Never cancel a running check." in text
+    assert "Never cancel a run." not in text

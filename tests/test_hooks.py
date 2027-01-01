@@ -227,13 +227,13 @@ def test_grep_glob_into_an_unignored_secrets_folder_is_refused(tmp_path, glob, w
 
 
 def _project_with_check(repo: Path, recipe: str) -> None:
-    (repo / "Makefile").write_text(f"check-fast:\n\t{recipe}\n")
+    (repo / "Makefile").write_text(f"check-quick:\n\t{recipe}\n")
     subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
     subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "init"],
                    cwd=repo, check=True)
 
 
-def test_stop_hook_blocks_when_check_fast_fails_on_changes(git_repo):
+def test_stop_hook_blocks_when_check_quick_fails_on_changes(git_repo):
     repo = git_repo("feat/x")
     _project_with_check(repo, "@echo 'lint: 2 errors' && exit 1")
     (repo / "new.py").write_text("x = 1\n")
@@ -242,11 +242,36 @@ def test_stop_hook_blocks_when_check_fast_fails_on_changes(git_repo):
     assert "lint: 2 errors" in out["reason"]
 
 
-def test_stop_hook_passes_when_check_fast_passes(git_repo):
+def test_stop_hook_passes_when_check_quick_passes(git_repo):
     repo = git_repo("feat/x")
     _project_with_check(repo, "@true")
     (repo / "new.py").write_text("x = 1\n")
     assert run_hook("stop-checks.py", {"hook_event_name": "Stop", "stop_hook_active": False}, repo) is None
+
+
+def test_stop_hook_runs_make_from_the_repository_root(git_repo):
+    # olaheavy-dev/house-template-base#58: with the shell left in a subfolder, make found no Makefile.
+    repo = git_repo("feat/x")
+    _project_with_check(repo, "@echo 'ran at the root' && exit 1")
+    (repo / "backend").mkdir()
+    (repo / "backend" / "new.py").write_text("x = 1\n")
+    out = run_hook("stop-checks.py", {"hook_event_name": "Stop", "stop_hook_active": False}, repo / "backend")
+    assert "ran at the root" in out["reason"]
+    assert "`make check-quick` failed" in out["reason"]
+
+
+def test_stop_hook_in_a_nested_worktree_uses_that_worktrees_root(git_repo, monkeypatch):
+    # CLAUDE_PROJECT_DIR can still name the main checkout while the shell is in a worktree inside it.
+    repo = git_repo("main")
+    _project_with_check(repo, "@echo 'ran in the main checkout' && exit 1")
+    worktree = repo / ".worktrees" / "feat-x"
+    subprocess.run(["git", "worktree", "add", "-q", "-b", "feat/x", str(worktree)], cwd=repo, check=True)
+    (worktree / "Makefile").write_text("check-quick:\n\t@echo 'ran in the worktree' && exit 1\n")
+    (worktree / "backend").mkdir()
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(repo))
+    out = run_hook("stop-checks.py", {"hook_event_name": "Stop", "stop_hook_active": False}, worktree / "backend")
+    assert "ran in the worktree" in out["reason"]
+    assert "ran in the main checkout" not in out["reason"]
 
 
 def _with_remote(repo: Path, tmp_path: Path) -> None:
@@ -365,3 +390,8 @@ def test_guard_bash_requires_a_destination_when_push_default_follows_the_upstrea
 ])
 def test_eval_hands_its_context_back_but_child_shells_do_not(git_repo, command, expected):
     assert bash_decision(command, git_repo("feat/x")) == expected
+
+
+def test_guard_bash_docstring_names_the_tags_only_push(git_repo):
+    assert "`git push [<remote>] --tags` (tags only, no branch)" in (HOOKS / "guard-bash.py").read_text()
+    assert bash_decision("git push --tags", git_repo("feat/x")) == "allow"

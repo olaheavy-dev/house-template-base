@@ -45,7 +45,12 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+    # Dependabot puts a dependency in the first group it matches, so the Microsoft Agent Framework
+    # packages (and msgspec, which comes with them) get their own pull request, to be reviewed by hand:
+    # some are pre-releases. In a project without them the group does nothing.
     groups:
+      maf-packages:
+        patterns: ["agent-framework*", "msgspec"]
       python-minor-and-patch:
         update-types: [minor, patch]
       python-major:

@@ -1,7 +1,7 @@
 # Owned by house-template-base. Revisions are commit SHAs with the release in a comment; Dependabot
 # keeps them current (package-ecosystem: pre-commit). Works with pre-commit and with prek.
 # Commit stage: hygiene, secrets and workflow lint on changed files. Pre-push stage: `make check-fast`,
-# which runs each stack layer's quick checks (mk/<layer>.mk).
+# which runs each layer's quick checks, then the tests each stack layer lists in FAST_TESTS (mk/<layer>.mk).
 default_install_hook_types: [pre-commit, pre-push]
 default_stages: [pre-commit]
 
@@ -53,7 +53,7 @@ repos:
         language: system
         files: ^\.claude/settings\.json$
       - id: check-fast
-        name: make check-fast (each layer's quick checks)
+        name: make check-fast (quick checks, then the tests each stack layer lists in FAST_TESTS)
         entry: make check-fast
         language: system
         pass_filenames: false
