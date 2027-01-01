@@ -1,5 +1,5 @@
 # Owned by house-template-base. Stack layers keep their own ignores in their directories
-# (backend/.gitignore, frontend/.gitignore), so this file has one owner.
+# (a .gitignore in the layer's folder), so this file has one owner.
 
 # Secrets and personal settings
 .env

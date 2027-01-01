@@ -76,6 +76,39 @@ stacks:
     Next.js frontend (TypeScript): nextjs
   default: [fastapi, nextjs]
 
+# The folders the stack layers go in. Each layer reads its folder from these answers. Choose them at the
+# start: Copier does not move the project's own code, so after a later change a layer's update stops
+# until the folder has been moved with git mv.
+backend_dir:
+  type: str
+  help: Folder for the FastAPI backend, from the project's root (for example apps/api when there are several backends)
+  default: backend
+  when: "{{ 'fastapi' in stacks }}"
+  validator: >-
+    {% if not (backend_dir | regex_search('^[a-z0-9][a-z0-9_-]*(/[a-z0-9][a-z0-9_-]*)*\\Z')) %}A folder from the
+    project's root: lowercase letters, digits, hyphens and underscores, with / between folders
+    {%- elif backend_dir.split('/')[0] in ['docs', 'tools', 'mk', 'license', 'makefile'] %}backend_dir: the base layer uses that name
+    {%- elif backend_dir.split('/') | select('in', ['coverage', 'secrets', 'node_modules']) | list %}backend_dir: git ignores
+    folders named coverage, secrets or node_modules, so the code would never be committed
+    {%- elif backend_dir != 'backend' and backend_dir.split('/')[0] in ['backend', 'frontend'] %}backend_dir: backend and
+    frontend are the layers' default folders, so use one only as it is{% endif %}
+
+frontend_dir:
+  type: str
+  help: Folder for the Next.js frontend, from the project's root
+  default: frontend
+  when: "{{ 'nextjs' in stacks }}"
+  validator: >-
+    {% if not (frontend_dir | regex_search('^[a-z0-9][a-z0-9_-]*(/[a-z0-9][a-z0-9_-]*)*\\Z')) %}A folder from the
+    project's root: lowercase letters, digits, hyphens and underscores, with / between folders
+    {%- elif frontend_dir.split('/')[0] in ['docs', 'tools', 'mk', 'license', 'makefile'] %}frontend_dir: the base layer uses that name
+    {%- elif frontend_dir.split('/') | select('in', ['coverage', 'secrets', 'node_modules']) | list %}frontend_dir: git ignores
+    folders named coverage, secrets or node_modules, so the code would never be committed
+    {%- elif frontend_dir != 'frontend' and frontend_dir.split('/')[0] in ['backend', 'frontend'] %}frontend_dir: backend and
+    frontend are the layers' default folders, so use one only as it is
+    {%- elif 'fastapi' in stacks and ((frontend_dir ~ '/').startswith(backend_dir ~ '/') or (backend_dir ~ '/').startswith(frontend_dir ~ '/')) %}frontend_dir
+    and backend_dir must be separate folders, neither inside the other{% endif %}
+
 container_images:
   type: bool
   help: Publish container images to GHCR with provenance and an SBOM?
