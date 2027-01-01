@@ -11,6 +11,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from conftest import ROOT
+
 CUSTOM = {"backend_dir": "apps/orders", "frontend_dir": "apps/web"}
 
 
@@ -61,7 +63,23 @@ def test_a_folder_is_asked_only_for_a_stack_the_project_has(render, stacks):
 BAD_NAMES = [
     "", "/apps/x", "apps/x/", "apps//x", "..", "../x", "apps/../x", "./x", "Apps/x", "apps/my app",
     ".github", "apps/.x", "docs", "docs/x", "tools", "mk", "mk/x", "backend/x", "frontend/x",
+    "apps/x\n", "license", "makefile", "node_modules", "apps/node_modules/x",
 ]
+
+
+def ignored_folders() -> list[str]:
+    """Every folder the generated .gitignore ignores and the naming rule would otherwise accept."""
+    lines = (ROOT / "template/.gitignore").read_text().splitlines()
+    return [line.strip("/") for line in lines if re.fullmatch(r"/?[a-z0-9][a-z0-9_-]*/", line)]
+
+
+@pytest.mark.parametrize("question", ["backend_dir", "frontend_dir"])
+def test_a_folder_git_would_ignore_is_refused(render, question):
+    assert ignored_folders()
+    for folder in ignored_folders():
+        for name in (folder, f"apps/{folder}", f"{folder}/x"):
+            with pytest.raises(ValueError, match=question):
+                render(**{question: name})
 
 
 @pytest.mark.parametrize("question", ["backend_dir", "frontend_dir"])
