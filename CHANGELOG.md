@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.8.0](https://github.com/olaheavy-dev/house-template-base/compare/v0.7.0...v0.8.0) (2027-01-01)
+
+
+### Features
+
+* add a quick check for the stop hook and carry Layover's fixes ([#64](https://github.com/olaheavy-dev/house-template-base/issues/64)) ([811a02c](https://github.com/olaheavy-dev/house-template-base/commit/811a02cf050e957a6855a8a7bfa6a0e95d7d4bd3))
+* every project gets the Context7 MCP server in .mcp.json ([#56](https://github.com/olaheavy-dev/house-template-base/issues/56)) ([dd76599](https://github.com/olaheavy-dev/house-template-base/commit/dd765997ff91a0908517157c6383d83492a2ecf4))
+* let a project choose the folders its stack layers go in ([#65](https://github.com/olaheavy-dev/house-template-base/issues/65)) ([f3e3efa](https://github.com/olaheavy-dev/house-template-base/commit/f3e3efaec277a2de47cdef40bd70f8986b018d30))
+
 ## [0.7.0](https://github.com/olaheavy-dev/house-template-base/compare/v0.6.1...v0.7.0) (2026-11-12)
 
 
